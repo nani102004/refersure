@@ -1,0 +1,35 @@
+image: amazoncorretto:21
+
+stages:
+  - build
+  - deploy
+
+before_script:
+  - yum install -y git python3-pip unzip zip curl
+  - curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+  - unzip awscliv2.zip
+  - ./aws/install
+  - export PATH=$PATH:/usr/local/bin
+  - pip3 install awsebcli==3.20.10
+  - aws configure set aws_access_key_id "$AWS_ACCESS_KEY_ID"
+  - aws configure set aws_secret_access_key "$AWS_SECRET_ACCESS_KEY"
+  - aws configure set default.region "$AWS_REGION"
+
+build:
+  stage: build
+  script:
+    - ./mvnw clean package -DskipTests
+  artifacts:
+    paths:
+      - target/*.jar
+
+deploy:
+  stage: deploy
+  dependencies:
+    - build
+  script:
+    - cp target/*.jar application.jar
+    - zip app.zip application.jar
+    - eb deploy Refermart-app-dev-env
+  only:
+    - main
